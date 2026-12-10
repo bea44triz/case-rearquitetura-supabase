@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Case: rearquitetura Supabase</title>
+<meta name="description" content="Case de arquitetura de dados: diagnóstico e redesenho de um ambiente Supabase de uma holding de serviços financeiros, do plano gratuito para uma organização paga com ERP central.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: architect's monograph — exact, calm, conclusion first.
+   IDEA: a survey drawing — "as found" vs "as proposed" plans of a database estate.
+   PICTURE: two plan drawings side by side, then the central ERP floor plan.
+   COLOUR and TYPE: white, black, concrete planes, safety yellow for the one critical finding; Hanken Grotesk.
+   LAYOUT: modest title, big drawing, ruled sections, tables, phases. */
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#1a1a19);--ink:light-dark(#111,#ececea);--mute:light-dark(#5b5b57,#a3a39e);
+--con:light-dark(#d8d8d4,#33332f);--con2:light-dark(#efefec,#242422);--rule:light-dark(#111,#ececea);--y:#ffe600}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#1a1a19;--ink:#ececea;--mute:#a3a39e;--con:#33332f;--con2:#242422;--rule:#ececea}}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Hanken Grotesk",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(28px,4vw,64px) max(5vw,16px)}.wrap{max-width:1240px;margin:0 auto}
+.scroll{overflow-x:auto}code{overflow-wrap:anywhere;font-size:.92em;background:var(--con2);padding:1px 5px;border-radius:3px}
+html{scroll-padding-top:72px}
+h1{font-size:clamp(32px,4.6vw,48px);line-height:1.05;font-weight:600;margin:0 0 14px;text-wrap:balance;max-width:22ch}
+h2{font-size:clamp(24px,2.6vw,30px);line-height:1.1;font-weight:600;margin:0 0 14px;text-wrap:balance}
+h3{font-size:17px;margin:0 0 6px;font-weight:600}
+p{max-width:70ch;margin:0 0 12px}.meta{color:var(--mute);font-size:14px}.lede{font-size:18px;max-width:66ch}
+nav.scroll{display:flex;gap:6px;padding:10px max(5vw,16px);border-block:1px solid var(--rule);white-space:nowrap;background:var(--bg)}
+nav a{color:var(--ink);text-decoration:none;font-size:14px;padding:10px 12px;border-radius:4px;flex:none}
+nav a:hover,nav a:focus-visible{background:var(--con)}
+@media(min-width:900px){nav.scroll{position:sticky;top:0;z-index:5}}
+section{border-top:1px solid var(--rule)}
+.plans{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px;margin-top:28px}
+.plan{background:var(--con2);padding:16px}.plan h3{font-size:14px;color:var(--mute);margin:0 0 8px}
+.plan svg{width:100%;height:auto;display:block}
+@media(max-width:760px){.plans{grid-template-columns:1fr}}
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1px;background:var(--rule);border:1px solid var(--rule);margin:26px 0 8px}
+.kpis div{background:var(--bg);padding:14px 16px}.kpis b{display:block;font-size:clamp(22px,3vw,30px);line-height:1.1;font-weight:600}
+.kpis span{font-size:14px;color:var(--mute)}.kpis .hot{background:var(--y);color:#111}.kpis .hot span{color:#333}
+@media(max-width:700px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+table{border-collapse:collapse;width:100%;font-size:15px;margin:10px 0 6px}
+th{text-align:left;font-weight:600;font-size:14px;border-bottom:1px solid var(--rule);padding:8px 10px 8px 0;vertical-align:bottom}
+td{border-bottom:1px solid var(--con);padding:10px 10px 10px 0;vertical-align:top}td.n,th.n{text-align:right;white-space:nowrap}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:28px}@media(max-width:760px){.two{grid-template-columns:1fr}}
+.card{background:var(--con2);padding:18px 20px}
+.rooms{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:14px}
+.room{background:var(--con2);padding:14px 16px}.room p{font-size:15px;margin:0}
+ul{padding-left:20px;margin:6px 0 12px;max-width:72ch}li{margin:4px 0}
+.phase{display:grid;grid-template-columns:150px minmax(0,1fr);gap:18px;padding:14px 0;border-bottom:1px solid var(--con)}
+.phase .t{font-weight:600}.phase .ok{font-size:14px;color:var(--mute);margin-top:4px}
+@media(max-width:600px){.phase{grid-template-columns:1fr;gap:4px}}
+.sev{display:inline-block;font-size:13px;font-weight:600;padding:1px 8px;border:1px solid var(--rule);border-radius:2px;white-space:nowrap}
+.sev.c{background:var(--y);color:#111;border-color:#111}.sev.a{background:var(--ink);color:var(--bg)}
+.score{display:flex;align-items:center;gap:8px}.score i{flex:1;height:8px;background:var(--con);position:relative;display:block}.score i b{position:absolute;inset:0 auto 0 0;background:var(--ink)}
+.win td{font-weight:600}
+.callout{border-left:6px solid var(--y);background:var(--con2);padding:14px 18px;margin:16px 0;max-width:80ch}
+footer{color:var(--mute);font-size:14px}a{color:inherit}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--con)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}}
+</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head>
+<body>
+<header class="band"><div class="wrap">
+<p class="meta">Case de arquitetura de dados · Supabase / PostgreSQL · holding de serviços financeiros · dados anonimizados</p>
+<h1>De dois projetos gratuitos e frágeis a um ERP central com saídas controladas</h1>
+<p class="lede">Uma holding com áreas de investimentos, consórcio, crédito privado e jurídico rodava toda a operação em projetos Supabase no plano gratuito: sem backup automático, com cópias de dados entre projetos e com dados de clientes legíveis pela chave pública. Fiz o diagnóstico em modo somente leitura, comparei três arquiteturas, apliquei a contenção imediata e desenhei o modelo do novo ERP central.</p>
+<div class="kpis">
+<div class="hot"><b>Crítico</b><span>dados de carteira legíveis pela chave pública, identificado e contido</span></div>
+<div><b>~200</b><span>tabelas de negócio auditadas em 2 projetos e 20+ schemas</span></div>
+<div><b>3 → 1</b><span>sincronizações entre projetos eliminadas no desenho-alvo</span></div>
+<div><b>~US$ 40</b><span>custo mensal do alvo pago, com backup diário</span></div>
+</div>
+
+<div class="plans">
+<div class="plan"><h3>Como encontrado</h3>
+<svg viewBox="0 0 560 400" role="img" aria-label="Topologia encontrada">
+<defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" fill="var(--ink)"/></marker></defs>
+<g fill="none" stroke="var(--ink)" stroke-dasharray="5 4"><rect x="10" y="22" width="250" height="150"/><rect x="10" y="206" width="540" height="184"/></g>
+<g font-size="12" fill="var(--mute)"><text x="18" y="16">Organização B · acesso restrito</text><text x="18" y="200">Organização A · plano gratuito</text></g>
+<g font-size="13" fill="var(--ink)">
+<rect x="28" y="40" width="214" height="52" fill="var(--con)"/><text x="40" y="62" font-weight="600">Base legada</text><text x="40" y="80" font-size="12" fill="var(--mute)">não inspecionada</text>
+<rect x="28" y="104" width="214" height="52" fill="var(--con)"/><text x="40" y="126" font-weight="600">Base de contratos</text><text x="40" y="144" font-size="12" fill="var(--mute)">fonte externa</text>
+<rect x="28" y="226" width="250" height="148" fill="var(--bg)" stroke="var(--ink)"/><text x="40" y="248" font-weight="600">Hub operacional</text><text x="40" y="266" font-size="12" fill="var(--mute)">16 schemas</text>
+<text x="40" y="292" font-size="12">ERP grava direto no hub</text><text x="40" y="310" font-size="12">comercial · CRM · API do portal</text><text x="40" y="328" font-size="12">tabelas do parceiro em public</text><text x="40" y="346" font-size="12">35 tabelas vazias sem uso</text>
+<rect x="320" y="226" width="214" height="96" fill="var(--bg)" stroke="var(--ink)"/><text x="332" y="248" font-weight="600">App de investidores</text><text x="332" y="266" font-size="12" fill="var(--mute)">outra região</text><text x="332" y="292" font-size="12">carga por planilha</text><text x="332" y="310" font-size="12">views SECURITY DEFINER</text>
+<rect x="320" y="336" width="214" height="36" fill="var(--y)"/><text x="332" y="359" font-weight="600" fill="#111">leitura pública indevida</text>
+<rect x="300" y="40" width="234" height="52" fill="var(--con2)" stroke="var(--ink)"/><text x="312" y="62" font-weight="600">ERP web · portal</text><text x="312" y="80" font-size="12" fill="var(--mute)">hospedagem externa</text>
+</g>
+<g fill="none" stroke="var(--ink)" stroke-width="1.4" marker-end="url(#ar)"><path d="M242 130 C 270 170, 150 180, 150 224"/><path d="M420 92 L 220 224"/><path d="M427 226 C 400 200, 330 215, 280 242"/></g>
+<g font-size="11" fill="var(--mute)"><text x="140" y="196">chave de serviço</text><text x="320" y="150">conexão direta</text><text x="356" y="206">pull horário</text></g>
+</svg></div>
+<div class="plan"><h3>Proposto · uma organização paga</h3>
+<svg viewBox="0 0 560 400" role="img" aria-label="Topologia proposta">
+<defs><marker id="ar2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" fill="var(--ink)"/></marker></defs>
+<rect x="10" y="22" width="540" height="368" fill="none" stroke="var(--ink)" stroke-width="1.4"/>
+<text x="18" y="16" font-size="12" fill="var(--mute)">Organização Pro · dois donos com MFA · limite de gasto</text>
+<g font-size="13" fill="var(--ink)">
+<rect x="28" y="40" width="300" height="332" fill="var(--bg)" stroke="var(--ink)" stroke-width="2"/>
+<text x="42" y="64" font-weight="600" font-size="15">core · ERP central</text><text x="42" y="82" font-size="12" fill="var(--mute)">uso interno</text>
+<g font-size="12">
+<rect x="42" y="96" width="130" height="30" fill="var(--con)"/><text x="50" y="116">cadastro único</text>
+<rect x="182" y="96" width="132" height="30" fill="var(--con)"/><text x="190" y="116">financeiro</text>
+<rect x="42" y="134" width="130" height="30" fill="var(--con)"/><text x="50" y="154">investimentos</text>
+<rect x="182" y="134" width="132" height="30" fill="var(--con)"/><text x="190" y="154">consórcio</text>
+<rect x="42" y="172" width="130" height="30" fill="var(--con)"/><text x="50" y="192">contratos</text>
+<rect x="182" y="172" width="132" height="30" fill="var(--con)"/><text x="190" y="192">jurídico · CRM</text>
+<rect x="42" y="214" width="272" height="30" fill="var(--y)"/><text x="54" y="234" fill="#111" font-weight="600">ingest · porta de entrada única</text>
+<rect x="42" y="254" width="272" height="34" fill="var(--ink)"/><text x="54" y="276" fill="var(--bg)" font-weight="600">api · único schema exposto</text>
+<text x="42" y="316">Storage privado · Vault · pg_cron</text><text x="42" y="336">roles de menor privilégio</text>
+</g>
+<rect x="356" y="40" width="176" height="190" fill="var(--bg)" stroke="var(--ink)" stroke-width="2"/>
+<text x="370" y="64" font-weight="600" font-size="15">investidor</text><text x="370" y="82" font-size="12" fill="var(--mute)">clientes externos</text>
+<g font-size="12"><text x="370" y="110">recebe só o mês</text><text x="370" y="126">publicado</text><text x="370" y="150">views security_invoker</text><text x="370" y="174">nada para anônimo</text><text x="370" y="198">isolado do ERP</text></g>
+<rect x="356" y="252" width="176" height="72" fill="var(--con2)" stroke="var(--ink)" stroke-dasharray="5 4"/><text x="370" y="276" font-weight="600">staging</text><text x="370" y="296" font-size="12" fill="var(--mute)">temporário, para ensaio</text>
+</g>
+<path d="M314 150 C 336 150, 330 110, 354 110" fill="none" stroke="var(--ink)" stroke-width="1.6" marker-end="url(#ar2)"/>
+</svg></div>
+</div>
+</div></header>
+
+<nav class="scroll" aria-label="Seções"><a href="#metodo">Método</a><a href="#achados">Achados</a><a href="#opcoes">Opções</a><a href="#modelo">Modelo de dados</a><a href="#convencoes">Convenções</a><a href="#fases">Plano</a><a href="#custos">Custos</a><a href="#licoes">Lições</a></nav>
+
+<section id="metodo" class="band"><div class="wrap two">
+<div><h2>Método: medir antes de opinar</h2>
+<p>Tudo partiu de evidência coletada em modo somente leitura. Nenhuma alteração foi feita até a contenção ser aprovada.</p>
+<ul>
+<li>Catálogo do PostgreSQL: schemas, tabelas, colunas, grants, policies de RLS e opções das views.</li>
+<li><code>pg_stat_statements</code> e <code>pg_stat_activity</code>, para saber quem grava, quanto e com qual role.</li>
+<li>Advisors de segurança e desempenho do Supabase.</li>
+<li>Código das Edge Functions e dos jobs do <code>pg_cron</code>, para mapear as integrações reais.</li>
+<li>Logs da API, para separar tráfego de usuário de tráfego de sincronização.</li>
+<li>Teste de exposição com <code>SET LOCAL ROLE anon</code> dentro de uma transação somente leitura, contando linhas sem ler nenhum dado pessoal.</li>
+</ul></div>
+<div class="card"><h3>Como o trabalho foi organizado</h3>
+<p>Quatro frentes de auditoria em paralelo: integrações do ERP, saúde do hub, app de investidores e fatos da plataforma (planos, transferência entre organizações, troca de região). Depois, três propostas de arquitetura feitas de forma independente e uma banca de revisão (DBA, segurança/LGPD, DevOps/custo) que deu notas, apontou erros factuais e montou a recomendação final.</p>
+<p class="meta">Stack: Supabase (Postgres 17, PostgREST, Auth, Storage, Edge Functions, pg_cron, pg_net, Vault), front-end low-code, ERP web próprio.</p></div>
+</div></section>
+
+<section id="achados" class="band"><div class="wrap">
+<h2>Achados que mudaram o plano</h2>
+<table class="stack"><thead><tr><th>Gravidade</th><th>Achado</th><th>Resposta</th></tr></thead><tbody id="ach"></tbody></table>
+<div class="callout"><b>A premissa estava errada, e isso mudou o desenho.</b> Achava-se que o hub recebia por cópia as tabelas de um ERP que vivia em outra organização. As estatísticas de execução mostraram o contrário: o ERP web gravava direto no hub, com uma role de login própria, e a autorização do portal já dependia dessas tabelas no mesmo banco. Separar os dois teria criado um acoplamento que não existia.</div>
+</div></section>
+
+<section id="opcoes" class="band"><div class="wrap">
+<h2>Três arquiteturas comparadas; venceu “transferir primeiro, consolidar depois”</h2>
+<p>Notas de 1 a 10, em que maior é melhor; em risco, 10 significa menor risco.</p>
+<div class="scroll"><table><thead><tr><th>Opção</th><th class="n">Risco</th><th class="n">Segurança</th><th class="n">Custo</th><th class="n">Esforço</th><th class="n">Manutenção</th></tr></thead><tbody id="opt"></tbody></table></div>
+<div class="two" style="margin-top:16px">
+<div class="card"><h3>Por que não um banco único para tudo</h3><p>Seria uma migração de tudo de uma vez, com investidores externos e equipe interna no mesmo pool de autenticação e sob a mesma chave de serviço. Um erro de RLS exporia o ERP inteiro.</p></div>
+<div class="card"><h3>Por que não três projetos por domínio</h3><p>Era engenharia demais para algumas centenas de MB e meia dúzia de usuários internos, e quebraria a autorização do portal, que já depende do ERP no mesmo banco. Dessa opção ficaram o “mês publicado” e o contrato versionado com o app.</p></div>
+</div>
+</div></section>
+
+<section id="modelo" class="band"><div class="wrap">
+<h2>Modelo de dados do ERP central: 18 schemas por área</h2>
+<p>Toda entrada passa pelo <code>ingest</code>. Cada pessoa existe uma vez em <code>cadastro</code>. Só o schema <code>api</code> fica exposto. O app de clientes lê apenas a <code>publicacao</code>, que contém os meses conferidos e publicados.</p>
+<div class="rooms" id="rm"></div>
+<p class="meta" style="margin-top:14px">O DDL completo está em <code>modelo.sql</code>, neste repositório: 66 comandos, validados com o parser do PostgreSQL.</p>
+</div></section>
+
+<section id="convencoes" class="band"><div class="wrap">
+<h2>Convenções: a organização do legado sem os defeitos dele</h2>
+<table class="stack"><thead><tr><th>Assunto</th><th>No legado</th><th>Padrão novo</th></tr></thead><tbody id="conv"></tbody></table>
+</div></section>
+
+<section id="fases" class="band"><div class="wrap">
+<h2>Plano em fases, cada uma com critério de saída</h2>
+<div id="ph"></div>
+</div></section>
+
+<section id="custos" class="band"><div class="wrap two">
+<div><h2>Custos</h2>
+<table><thead><tr><th>Momento</th><th class="n">US$/mês</th></tr></thead><tbody>
+<tr><td>Antes: plano gratuito, sem backup</td><td class="n">0</td></tr>
+<tr><td>Transição: projetos transferidos para o Pro</td><td class="n">~45–55</td></tr>
+<tr><td>Alvo: Pro + core Small + investidor Micro − crédito</td><td class="n">~40</td></tr>
+<tr><td>Alvo com recuperação pontual (PITR 7 dias)</td><td class="n">~140</td></tr>
+</tbody></table>
+<p class="meta">Preços públicos do Supabase consultados na época. O limite de gasto não cobre compute, PITR nem domínio customizado.</p></div>
+<div><h2>Fatos da plataforma que pesaram</h2>
+<ul>
+<li>A transferência entre organizações mantém ref, URL, chaves e região. Por isso ela serve como proteção imediata, sem quebrar nenhum consumidor.</li>
+<li>Trocar de região exige um projeto novo com dump e restore. Muda a URL e as chaves, e Edge Functions, segredos e jobs precisam ser recriados.</li>
+<li>Projeto vindo do plano gratuito continua em Nano até ser redimensionado.</li>
+<li>A LGPD não obriga os dados a ficarem no Brasil. Escolher São Paulo é questão de latência, não de lei.</li>
+</ul></div>
+</div></section>
+
+<section id="licoes" class="band"><div class="wrap two">
+<div><h2>Lições</h2>
+<ul>
+<li><b>Fechar sem medir quebra produção.</b> O app de clientes fazia o login fora do Supabase e lia as views com a chave pública. Revogar tudo de uma vez deixaria todos os clientes sem tela. A contenção foi feita em duas etapas: primeiro o que não quebrava nada, depois o resto, condicionado à troca para uma leitura feita no servidor.</li>
+<li><b>Estatística vence premissa.</b> <code>pg_stat_statements</code> mostrou quem realmente gravava no banco e desmontou o diagrama mental da equipe.</li>
+<li><b>Duas fontes para o mesmo número é o bug mais caro.</b> O ERP já calculava os rendimentos que o app recebia por planilha. O modelo novo tem um único fato mensal com chave única e um ciclo de publicação.</li>
+</ul></div>
+<div class="card"><h3>Entregáveis</h3>
+<ul>
+<li>Relatório de avaliação com riscos, opções e roadmap.</li>
+<li>Migração de contenção aplicada, com script de rollback.</li>
+<li>Script pronto da segunda etapa de contenção.</li>
+<li>Modelo de dados do ERP central (DDL) e dicionário com o destino de cada tabela legada.</li>
+</ul></div>
+</div></section>
+
+<footer class="band"><div class="wrap"><p>Case anonimizado: nomes da empresa, de produtos, de fornecedores, identificadores de projeto e números do negócio foram removidos ou arredondados. Publicado com o conteúdo técnico do trabalho, sem dados de clientes.</p></div></footer>
+
+<script>
+{
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const code=s=>esc(s).replace(/`([^`]+)`/g,'<code>$1</code>');
+const A=[['c','Crítico','Views `SECURITY DEFINER` com grant para `anon` devolviam a carteira de todos os clientes. A tabela-base devolvia 0 linhas para a mesma role.','Contenção em duas etapas: escrita, tabelas-base e RPC sensível revogadas na hora; leitura das views condicionada à mudança do front para uma função de servidor.'],
+['c','Crítico','Produção no plano gratuito: sem backup automático e sujeita a pausa por inatividade.','Dump off-site imediato e transferência para uma organização Pro, sem trocar URL nem chaves.'],
+['c','Crítico','Tabelas de um parceiro em `public`, com RLS desligado e leitura e escrita para `anon`.','Mover para um schema próprio, ligar RLS e criar uma role dedicada para o consumidor.'],
+['a','Alto','RPC `SECURITY DEFINER` executável por `anon` permitia testar por força bruta o token que libera a exportação de todos os clientes.','`REVOKE EXECUTE` de `anon` e `authenticated`, seguido da rotação do token.'],
+['a','Alto','Carregador genérico capaz de apagar e recarregar qualquer tabela do ERP, chamável com a chave de serviço.','Revogar ou remover.'],
+['a','Alto','Edge Functions de sincronização com `verify_jwt=false` e chamadas pelo cron sem autenticação.','Segredo em cabeçalho, lido do Vault.'],
+['m','Médio','Consulta de leads levando ~2,7 s para cerca de 100 linhas, por causa de policies que chamavam funções linha a linha.','Uma policy por tabela, `(select auth.uid())`, helpers `STABLE` e índices.'],
+['m','Médio','Datas em `text`, dinheiro em centavos `bigint` e arquivos em `bytea` no ERP.','Convenções novas e Storage.']];
+document.getElementById('ach').innerHTML=A.map(r=>`<tr><td><span class="sev ${r[0]}">${r[1]}</span></td><td>${code(r[2])}</td><td>${code(r[3])}</td></tr>`).join('');
+const O=[['A · Um projeto único',5,6,8,4,8],['B · Três projetos por domínio',6,8,6,3,5],['C · Transferir primeiro, consolidar em 2 projetos',8,7,7,6,7,1]];
+const sc=v=>`<div class="score"><i><b style="width:${v*10}%"></b></i><span>${v}</span></div>`;
+document.getElementById('opt').innerHTML=O.map(o=>`<tr class="${o[6]?'win':''}"><td>${esc(o[0])}${o[6]?' · recomendada':''}</td>${o.slice(1,6).map(v=>`<td class="n" style="min-width:110px">${sc(v)}</td>`).join('')}</tr>`).join('');
+const S=[['cadastro','Uma pessoa por CPF/CNPJ, com papéis (cliente, fornecedor, investidor) e identificadores por sistema de origem.'],['acesso','Empresas, usuários internos e permissões por módulo.'],['ingest','Lotes com hash do conteúdo, operador e validação antes dos domínios.'],['financeiro','Contas, títulos, baixas, movimentos com id do OFX e rateios.'],['investimentos','Produtos, cotas, competências (aberta → publicada) e um fato mensal único.'],['emprestimos','Contratos de crédito, parcelas e pagamentos.'],['contratos','Contratos internos e da plataforma de assinatura, signatários e eventos.'],['comercial · crm','Produtos, leads, pipeline, tarefas e conversas.'],['consorcio','Carteira da administradora parceira; histórico particionado por mês.'],['juridico','Casos e pedidos com versionamento e auditoria.'],['operacao · compras','Tarefas, chamados, orçamentos e cotações.'],['integracao · audit','Execuções, cursores e erros por fonte, mais a trilha de alterações.'],['publicacao','O que o app de clientes pode ver: só meses publicados.'],['api','Único schema exposto: views security_invoker e RPCs.']];
+document.getElementById('rm').innerHTML=S.map(s=>`<div class="room"><h3>${esc(s[0])}</h3><p>${esc(s[1])}</p></div>`).join('');
+const C=[['Chave primária','`bigint`/`text` sequencial','`id uuid` + `legado_id` para conciliar'],['Datas','`text` em formatos misturados','`date`, `timestamptz` e competência como `date` no dia 1'],['Dinheiro','centavos em `bigint`, `double precision`','`numeric(18,2)` em reais'],['Taxas','1,5 e 0,015 misturados','`numeric(12,8)` sempre como fração'],['Sim/não','`bigint` 0/1','`boolean`'],['Empresa','slug em texto','`empresa_id uuid` com FK'],['Pessoa','6 cadastros soltos','`cadastro.pessoas` única'],['Arquivos','`bytea` no banco','Storage privado; no banco só o caminho'],['Origem','não registrada','`origem`, `origem_id`, `lote_id`'],['Credenciais','em colunas de tabela','Vault'],['Exposição','tudo em `public` aberto','só `api` exposto e RLS em tudo']];
+document.getElementById('conv').innerHTML=C.map(r=>`<tr><td><b>${esc(r[0])}</b></td><td>${code(r[1])}</td><td>${code(r[2])}</td></tr>`).join('');
+const P=[['Fase 0 · dias','Dump off-site; contenção da exposição pública; revogar o carregador e a RPC sensível; segredos dos jobs no Vault.','Teste com a role anon retorna 0; nenhum ERROR nos advisors.'],['Fase 1 · semana','Inventário da organização restrita; classificar cada projeto como vivo, legado ou duplicado; levantar a conexão do ERP e todos os consumidores de URL e chaves.','Nenhum dado com dois “masters”; região decidida.'],['Fase 2 · semanas 1–2','Organização Pro com dois donos e MFA; transferir os projetos como estão; Nano → Micro.','Nada no plano gratuito; backups diários; URLs inalteradas.'],['Fase 3 · semanas 2–4','Ajustes de desempenho no próprio projeto; migrations em Git; modelo de investimentos e conciliação com a controladoria.','Migrations aplicáveis do zero; conciliação aprovada.'],['Fase 4 · semanas 4–6','Ensaio completo em staging na região-alvo; smoke test do ERP.','Contagens idênticas; restore em menos de 1 h; rollback escrito.'],['Fase 5 · janela curta','Congelar escritas, dump final, restore e reapontar ERP, portal e webhooks.','24 h sem falhas; rollback pronto reativando o login antigo.'],['Fase 6–7','Publicar o primeiro mês no app de investidores; desligar as sincronizações antigas; descomissionar.','Fatura só com os 2 projetos; nenhuma chave de serviço entre projetos.']];
+document.getElementById('ph').innerHTML=P.map(p=>`<div class="phase"><div class="t">${esc(p[0])}</div><div>${esc(p[1])}<div class="ok">Sai quando: ${esc(p[2])}</div></div></div>`).join('');
+}
+</script>
+</body>
+</html>
